@@ -19,6 +19,13 @@ yanked = "warn"
 # per-category severity（vulnerability/unsound/unmaintained 一律 deny），
 # 降级手段只剩作用域：置 none 完全跳过该类检查（连警告也不出）。
 unmaintained = "none"
+ignore = [
+  # RUSTSEC-2026-0592: Url::origin stack overflow on nested blob: URLs.
+  # video-rs 0.12 and 0.13 pin url = "=2.5.8", so 2.5.9 cannot be selected.
+  # The preview only opens local files through video-rs and never passes
+  # untrusted URLs to Url::origin. Remove when video-rs allows url 2.5.9.
+  "RUSTSEC-2026-0592",
+]
 
 [licenses]
 unused-allowed-license = "warn"
