@@ -6,7 +6,7 @@ use bevy::asset::{Assets, Handle, RenderAssetUsages};
 use bevy::image::Image;
 use bevy::prelude::{Entity, Query, Res, Sprite, Transform, Visibility};
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use bmsrs::chart::{BgaLayer, BgaResource, CropRect, EventKind};
+use bmsrs::chart::{BgaLayer, BgaResourceContent, CropRect, EventKind};
 use bmsrs::player::Player;
 
 use crate::chart::{PreviewEvent, resolve_path};
@@ -68,7 +68,7 @@ impl BgaState {
         &mut self,
         assets: &mut Assets<Image>,
         decoded: Vec<Option<DecodedImage>>,
-        resources: &[BgaResource],
+        resources: &[BgaResourceContent],
     ) {
         self.images = decoded
             .into_iter()
@@ -93,7 +93,10 @@ impl BgaState {
                     handle,
                     width,
                     height,
-                    crop: resources.get(index).and_then(|resource| resource.crop),
+                    crop: resources.get(index).and_then(|resource| match resource {
+                        BgaResourceContent::File { crop, .. } => *crop,
+                        BgaResourceContent::Sequence { .. } => None,
+                    }),
                 })
             })
             .collect();
@@ -180,19 +183,26 @@ pub const fn layer_index(layer: BgaLayer) -> usize {
 /// 解码全部 BGA 图片；失败项返回 `None` 并收集警告。
 #[must_use]
 pub fn decode_bga_images(
-    resources: &[BgaResource],
+    resources: &[BgaResourceContent],
     base_dir: &Path,
 ) -> (Vec<Option<DecodedImage>>, Vec<String>) {
     let mut warnings = Vec::new();
     let decoded = resources
         .iter()
         .map(|resource| {
+            let BgaResourceContent::File {
+                path: resource_path,
+                ..
+            } = resource
+            else {
+                return None;
+            };
             let Some(path) = resolve_path(
                 base_dir,
-                &resource.path,
+                resource_path,
                 &["png", "jpg", "jpeg", "bmp", "gif"],
             ) else {
-                warnings.push(format!("未找到 BGA 图片: {}", resource.path.display()));
+                warnings.push(format!("未找到 BGA 图片: {}", resource_path.display()));
                 return None;
             };
             let bytes = match std::fs::read(&path) {
@@ -294,7 +304,7 @@ mod tests {
     #[test]
     fn decodes_png_fixture() {
         let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-        let resource = BgaResource {
+        let resource = BgaResourceContent::File {
             path: PathBuf::from("bga.png"),
             crop: None,
         };

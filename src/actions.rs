@@ -9,7 +9,7 @@ use bevy::window::{MonitorSelection, Window, WindowMode};
 
 use crate::app::{LoadWorker, begin_load};
 use crate::audio::AudioBackend;
-use crate::chart::{LoadOptions, LoadedChart, ModeChoice, ModeKind, random_seed};
+use crate::chart::{LoadOptions, LoadedChart, ModeChoice, ModeKind, RngChoice, random_seed};
 use crate::config::ConfigStore;
 use crate::picker::Picker;
 use crate::state::{Playback, Session, UiState};
@@ -183,6 +183,7 @@ pub fn run_action(action: UiAction, ctx: &mut ActionContext, window: &mut Window
                 LoadOptions {
                     seed: random_seed(),
                     mode,
+                    rng: RngChoice::Java,
                 },
                 ctx.sample_rate,
             );
@@ -208,7 +209,11 @@ pub fn run_action(action: UiAction, ctx: &mut ActionContext, window: &mut Window
                 ctx.playback,
                 ctx.audio,
                 path,
-                LoadOptions { seed, mode },
+                LoadOptions {
+                    seed,
+                    mode,
+                    rng: RngChoice::Java,
+                },
                 ctx.sample_rate,
             );
         }

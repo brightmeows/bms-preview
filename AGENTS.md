@@ -3,7 +3,7 @@
 ## 定位
 
 Bevy 0.20 的 BMS/BMSON 谱面预览器，`bmsrs` facade 的下游消费者。独立仓库，
-bmsrs 通过 `Cargo.toml` 中的 git `rev` 引入；不持有 bmsrs 源码。
+bmsrs 通过 crates.io 版本引入；不持有 bmsrs 源码。
 
 ## 命令
 
@@ -18,9 +18,9 @@ pre-commit run --all-files
 
 ## 依赖
 
-`bmsrs` 以 git `rev` 锁定。升级步骤：
+`bmsrs` 以 crates.io 版本锁定。升级步骤：
 
-1. 修改 `Cargo.toml` 中的 `rev`
+1. 修改 `Cargo.toml` 中的版本号
 2. 运行 `cargo update -p bmsrs`
 3. 运行 `cargo test`
 
@@ -30,7 +30,7 @@ pre-commit run --all-files
 ## 架构
 
 - `main.rs`：CLI 与 Bevy App 组装。
-- `chart.rs`：BMS/BMSON 加载、seed、模式，统一为 `Chart<(), PreviewEvent>`。
+- `chart.rs`：BMS/BMSON 加载、seed 与随机源（`--rng java|lr2`）、模式，统一为 `Chart<(), PreviewEvent>`。
 - `layout.rs`：从 `(NoteSide, Lane)` 推断轨道表。
 - `audio.rs`：firewheel context/stream、sampler 池、音频时钟、播放控制。
 - `video.rs`：video-rs 解码 worker、帧队列、seek。

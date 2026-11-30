@@ -16,7 +16,9 @@ use crate::actions::{ActionContext, UiAction, run_action};
 use crate::audio::{AudioBackend, SlicedSample, decode_audio_assets};
 use crate::bga::{DecodedImage, decode_bga_images};
 use crate::buttons::spawn_buttons;
-use crate::chart::{LoadOptions, LoadedChart, ModeChoice, PreviewEvent, load_chart, random_seed};
+use crate::chart::{
+    LoadOptions, LoadedChart, ModeChoice, PreviewEvent, RngChoice, load_chart, random_seed,
+};
 use crate::config::ConfigStore;
 use crate::font::load_ui_font;
 use crate::layout::infer_layout;
@@ -277,6 +279,7 @@ pub fn input_system(
                 LoadOptions {
                     seed: random_seed(),
                     mode: ModeChoice::Auto,
+                    rng: RngChoice::Java,
                 },
                 sample_rate.0,
             );
@@ -305,6 +308,7 @@ pub fn input_system(
                     LoadOptions {
                         seed: random_seed(),
                         mode: ModeChoice::Auto,
+                        rng: RngChoice::Java,
                     },
                     sample_rate.0,
                 );
@@ -451,6 +455,7 @@ pub fn worker_system(
                 LoadOptions {
                     seed: random_seed(),
                     mode: ModeChoice::Auto,
+                    rng: RngChoice::Java,
                 },
                 sample_rate.0,
             ),
