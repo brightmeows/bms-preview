@@ -25,7 +25,7 @@ use clap::Parser;
 
 use crate::app::{LoadWorker, clock_system, input_system, persist_system, startup, worker_system};
 use crate::audio::AudioBackend;
-use crate::chart::{LoadOptions, ModeChoice, random_seed};
+use crate::chart::{LoadOptions, ModeChoice, RngChoice, random_seed};
 use crate::config::ConfigStore;
 use crate::picker::Picker;
 use crate::state::{Playback, SampleRate, Session, StartupOptions, UiState};
@@ -45,6 +45,9 @@ struct Cli {
     /// 布局模式。
     #[arg(long, value_enum, default_value_t = ModeChoice::Auto)]
     mode: ModeChoice,
+    /// #RANDOM 随机源。
+    #[arg(long, value_enum, default_value_t = RngChoice::Java)]
+    rng: RngChoice,
     /// 音频偏移（毫秒）。
     #[arg(long)]
     offset_ms: Option<i32>,
@@ -69,6 +72,7 @@ fn main() {
         load: LoadOptions {
             seed,
             mode: cli.mode,
+            rng: cli.rng,
         },
         offset_ms,
         volume,

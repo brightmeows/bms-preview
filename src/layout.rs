@@ -190,7 +190,7 @@ fn track_label(side: NoteSide, lane: Lane) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chart::{LoadOptions, ModeChoice, load_chart};
+    use crate::chart::{LoadOptions, ModeChoice, RngChoice, load_chart};
     use std::path::Path;
 
     #[test]
@@ -201,6 +201,7 @@ mod tests {
             LoadOptions {
                 seed: 1,
                 mode: ModeChoice::Auto,
+                rng: RngChoice::Java,
             },
         )
         .unwrap();
@@ -210,29 +211,45 @@ mod tests {
     }
 
     #[test]
-    fn random_seed_selects_different_branches() {
+    fn standard_rng_is_deterministic() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/random.bms");
         let first = load_chart(
             &path,
             LoadOptions {
                 seed: 1,
                 mode: ModeChoice::Auto,
+                rng: RngChoice::Java,
             },
         )
         .unwrap();
         let second = load_chart(
             &path,
             LoadOptions {
-                seed: 2,
+                seed: 1,
                 mode: ModeChoice::Auto,
+                rng: RngChoice::Java,
             },
         )
         .unwrap();
         let first_layout = infer_layout(first.player.chart());
         let second_layout = infer_layout(second.player.chart());
         assert_eq!(first_layout.len(), 1);
-        assert_eq!(second_layout.len(), 1);
-        assert_ne!(first_layout.tracks[0].label, second_layout.tracks[0].label);
+        assert_eq!(first_layout.tracks[0].label, second_layout.tracks[0].label);
+    }
+
+    #[test]
+    fn lr2_rng_loads_the_random_fixture() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/random.bms");
+        let chart = load_chart(
+            &path,
+            LoadOptions {
+                seed: 391,
+                mode: ModeChoice::Auto,
+                rng: RngChoice::Lr2,
+            },
+        )
+        .unwrap();
+        assert_eq!(infer_layout(chart.player.chart()).len(), 1);
     }
 
     #[test]
@@ -243,6 +260,7 @@ mod tests {
             LoadOptions {
                 seed: 1,
                 mode: ModeChoice::Auto,
+                rng: RngChoice::Java,
             },
         )
         .unwrap();

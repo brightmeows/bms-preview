@@ -7,19 +7,16 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use bmsrs::bms::ErrorStrategy;
+use bmsrs::bms::{
+    Bme, Bms, BmsCustomEvent, JavaRandom, LR2_SEED_MAX, Lr2Mt19937,
+    layout::{Pms, PmsBme, PmsLayout},
+};
 use bmsrs::chart::{
-    AudioAsset, BgaLayer, BgaResource, BgaResourceKind, Chart, CustomEvent, Event, EventKind, Lane,
-    NoteKind, NoteSide,
+    AudioAsset, BgaLayer, BgaResourceContent, BgaResourceKind, Chart, CustomEvent, Event,
+    EventKind, Lane, NoteKind, NoteSide,
 };
 use bmsrs::player::Player;
-use bmsrs::raw::bmson_model::{Bmson, DetectedVersion};
-use bmsrs::raw::bmson_processor::BmsonProcessor;
-use bmsrs::raw::model::Bms;
-use bmsrs::raw::parser::BmsParser;
-use bmsrs::raw::processor::BmsProcessor;
-use bmsrs::raw::processor::custom_event::BmsCustomEvent;
-use bmsrs::raw::processor::layout::{Bme, BmsLayout, Pms, PmsBme, PmsLayout};
+use bmsrs::raw::bms::parser::BmsParser;
 use bmsrs::raw::source::Document;
 use clap::ValueEnum;
 use thiserror::Error;
@@ -87,6 +84,8 @@ pub struct LoadOptions {
     pub seed: u64,
     /// 布局选择。
     pub mode: ModeChoice,
+    /// `#RANDOM` 随机源。
+    pub rng: RngChoice,
 }
 
 impl Default for LoadOptions {
@@ -94,6 +93,7 @@ impl Default for LoadOptions {
         Self {
             seed: 1,
             mode: ModeChoice::Auto,
+            rng: RngChoice::Java,
         }
     }
 }
@@ -151,7 +151,7 @@ pub struct LoadedChart {
     /// 音频素材表。
     pub audio_assets: Vec<AudioAsset>,
     /// BGA 资源表。
-    pub bga_resources: Vec<BgaResource>,
+    pub bga_resources: Vec<BgaResourceContent>,
 }
 
 impl LoadedChart {
@@ -209,31 +209,14 @@ pub enum LoadError {
     BmsonProcess(String),
 }
 
-/// 确定性 `#RANDOM` 随机源。
-#[derive(Clone, Debug)]
-pub struct SeedRng(u64);
-
-impl SeedRng {
-    /// 由种子创建；零种子替换为非零值。
-    #[must_use]
-    pub const fn new(seed: u64) -> Self {
-        Self(if seed == 0 {
-            0x9E37_79B9_7F4A_7C15
-        } else {
-            seed
-        })
-    }
-
-    /// xorshift64*，返回 `1..=max`。
-    pub fn next_bounded(&mut self, max: u64) -> u64 {
-        let mut x = self.0;
-        x ^= x >> 12;
-        x ^= x << 25;
-        x ^= x >> 27;
-        self.0 = x;
-        let value = x.wrapping_mul(0x2545_F491_4F6C_DD1D);
-        if max == 0 { 1 } else { value % max + 1 }
-    }
+/// `#RANDOM` 随机源。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum RngChoice {
+    /// beatoraja 的 `java.util.Random`。
+    #[default]
+    Java,
+    /// LR2 的 `DxLib` MT19937。
+    Lr2,
 }
 
 /// 加载谱面。
@@ -271,8 +254,11 @@ pub fn load_chart(path: &Path, options: LoadOptions) -> Result<LoadedChart, Load
             .bga_resources
             .iter()
             .find_map(|resource| {
-                (resource.kind() == BgaResourceKind::Video).then(|| VideoSource {
-                    path: resource.path.clone(),
+                let BgaResourceContent::File { path, .. } = resource else {
+                    return None;
+                };
+                (resource.file_kind() == Some(BgaResourceKind::Video)).then(|| VideoSource {
+                    path: path.clone(),
                     loop_playback: true,
                     fps: None,
                     delay_frames: None,
@@ -334,12 +320,16 @@ fn load_bms(
         source,
     })?;
     let document = Document::from_bytes(bytes);
-    let mut rng = SeedRng::new(options.seed);
-    let parsed = BmsParser::parse_document(
-        &document,
-        |max| rng.next_bounded(max),
-        ErrorStrategy::CollectAll,
-    )
+    let parsed = match options.rng {
+        RngChoice::Java => {
+            let mut rng = JavaRandom::new(i64::try_from(options.seed).unwrap_or(i64::MAX));
+            BmsParser::parse_document(&document, &mut rng)
+        }
+        RngChoice::Lr2 => {
+            let mut rng = Lr2Mt19937::new((options.seed as u32) & LR2_SEED_MAX);
+            BmsParser::parse_document(&document, &mut rng)
+        }
+    }
     .map_err(|warning| LoadError::BmsParse(format!("{:?}", warning.kind)))?;
 
     let mut warnings: Vec<String> = parsed
@@ -358,26 +348,28 @@ fn load_bms(
         ModeChoice::Pms => ModeKind::Pms,
     };
 
-    let (chart, process_warnings) = match mode {
-        ModeKind::Bme => process_bms::<Bme>(&bms)?,
+    let processed = match mode {
+        ModeKind::Bme => bmsrs::bms::process_with(&bms, Bme),
         ModeKind::Pms => match PmsLayout::detect(&bms) {
-            PmsLayout::Standard => process_bms::<Pms>(&bms)?,
-            PmsLayout::BmeType => process_bms::<PmsBme>(&bms)?,
+            PmsLayout::Standard => bmsrs::bms::process_with(&bms, Pms),
+            PmsLayout::BmeType => bmsrs::bms::process_with(&bms, PmsBme),
         },
         ModeKind::Bmson => {
             return Err(LoadError::BmsProcess(
                 "BMS 加载分支不应选择 BMSON 模式".to_owned(),
             ));
         }
-    };
+    }
+    .map_err(|error| LoadError::BmsProcess(error.to_string()))?;
 
     warnings.extend(
-        process_warnings
+        processed
+            .diagnostics
             .iter()
-            .map(|warning| format!("处理警告: {warning:?}")),
+            .map(|warning| format!("处理警告: {warning}")),
     );
 
-    let (chart, ignored) = map_bms_chart(chart)?;
+    let (chart, ignored) = map_bms_chart(processed.value.chart)?;
     if !ignored.is_empty() {
         warnings.push(format!(
             "忽略自定义事件: {}",
@@ -388,22 +380,8 @@ fn load_bms(
     Ok((chart, mode, warnings, video_asset))
 }
 
-fn process_bms<L: BmsLayout>(
-    bms: &Bms,
-) -> Result<
-    (
-        Chart<(), BmsCustomEvent>,
-        Vec<bmsrs::raw::processor::ProcessWarning>,
-    ),
-    LoadError,
-> {
-    BmsProcessor::process::<L>(bms)
-        .map(|processed| (processed.value.chart, processed.warnings))
-        .map_err(|e| LoadError::BmsProcess(e.to_string()))
-}
-
 fn map_bms_chart(
-    chart: Chart<(), BmsCustomEvent>,
+    chart: Chart<bmsrs::bms::BmsNoteExt, BmsCustomEvent>,
 ) -> Result<(Chart<(), PreviewEvent>, BTreeSet<&'static str>), LoadError> {
     let mut ignored = BTreeSet::new();
     let chart = chart
@@ -429,7 +407,10 @@ fn map_bms_chart(
                         None
                     }
                 },
-                kind => Some(Event::new(tick, kind.map_custom(|_| PreviewEvent::Other))),
+                kind => Some(Event::new(
+                    tick,
+                    kind.map_ext(|_| ()).map_custom(|_| PreviewEvent::Other),
+                )),
             }
         })
         .map_err(|e| LoadError::BmsProcess(e.to_string()))?;
@@ -454,35 +435,13 @@ fn load_bmson(path: &Path) -> Result<(Chart<(), PreviewEvent>, ModeKind, Vec<Str
         path: path.to_path_buf(),
         source,
     })?;
-    let version =
-        DetectedVersion::detect(&content).map_err(|e| LoadError::BmsonParse(e.to_string()))?;
-
-    let bmson: Bmson = match version {
-        DetectedVersion::V2 => {
-            serde_json::from_str(&content).map_err(|e| LoadError::BmsonParse(e.to_string()))?
-        }
-        DetectedVersion::V1 => {
-            let v1: bmsrs::raw::bmson_model::v1::Bmson =
-                serde_json::from_str(&content).map_err(|e| LoadError::BmsonParse(e.to_string()))?;
-            let root: Bmson = v1.into();
-            root
-        }
-        DetectedVersion::V0 => {
-            let v0: bmsrs::raw::bmson_model::v0::Bmson =
-                serde_json::from_str(&content).map_err(|e| LoadError::BmsonParse(e.to_string()))?;
-            let root: Bmson =
-                v0.try_into()
-                    .map_err(|e: bmsrs::raw::bmson_model::v0::TryFromV0Error| {
-                        LoadError::BmsonParse(e.to_string())
-                    })?;
-            root
-        }
-    };
-
-    let processed = BmsonProcessor::process_default(&bmson)
-        .map_err(|e| LoadError::BmsonProcess(e.to_string()))?;
+    let bmson = bmsrs::bmson::parse_str(&content)
+        .map_err(|error| LoadError::BmsonParse(error.to_string()))?;
+    let processed = bmsrs::bmson::process(&bmson)
+        .map_err(|error| LoadError::BmsonProcess(error.to_string()))?;
     let chart: Chart<(), PreviewEvent> = processed
         .value
+        .chart
         .try_filter_map_events(|event| {
             let tick = event.tick();
             let kind: EventKind<(), PreviewEvent> = event
@@ -491,9 +450,13 @@ fn load_bmson(path: &Path) -> Result<(Chart<(), PreviewEvent>, ModeKind, Vec<Str
                 .map_custom(|_| PreviewEvent::Other);
             Some(Event::new(tick, kind))
         })
-        .map_err(|e| LoadError::BmsonProcess(e.to_string()))?;
-
-    Ok((chart, ModeKind::Bmson, Vec::new()))
+        .map_err(|error| LoadError::BmsonProcess(error.to_string()))?;
+    let warnings = processed
+        .diagnostics
+        .iter()
+        .map(|warning| format!("BMSON 警告: {warning}"))
+        .collect();
+    Ok((chart, ModeKind::Bmson, warnings))
 }
 
 fn chart_stats<T: bmsrs::chart::NoteExt, C: CustomEvent>(chart: &Chart<T, C>) -> ChartStats {
@@ -672,6 +635,7 @@ mod tests {
             LoadOptions {
                 seed: 42,
                 mode: ModeChoice::Auto,
+                rng: RngChoice::Java,
             },
         )
         .unwrap();
@@ -688,6 +652,7 @@ mod tests {
             LoadOptions {
                 seed: 1,
                 mode: ModeChoice::Auto,
+                rng: RngChoice::Java,
             },
         )
         .unwrap();
@@ -703,6 +668,7 @@ mod tests {
             LoadOptions {
                 seed: 1,
                 mode: ModeChoice::Auto,
+                rng: RngChoice::Java,
             },
         )
         .unwrap();
@@ -717,6 +683,7 @@ mod tests {
             LoadOptions {
                 seed: 1,
                 mode: ModeChoice::Auto,
+                rng: RngChoice::Java,
             },
         )
         .unwrap();
@@ -725,12 +692,14 @@ mod tests {
     }
 
     #[test]
-    fn seed_rng_is_deterministic_and_in_range() {
-        let mut first = SeedRng::new(123);
-        let mut second = SeedRng::new(123);
+    fn standard_rng_is_deterministic_and_in_range() {
+        use bmsrs::bms::ControlFlowRng as _;
+
+        let mut first = JavaRandom::new(123);
+        let mut second = JavaRandom::new(123);
         for max in [1, 2, 7, 1000] {
-            let a = first.next_bounded(max);
-            let b = second.next_bounded(max);
+            let a = first.draw(max);
+            let b = second.draw(max);
             assert_eq!(a, b);
             assert!((1..=max).contains(&a));
         }
