@@ -20,7 +20,7 @@ path = "src/main.rs"
 [workspace]
 
 [dependencies]
-bmsrs = "0.0.5"
+bmsrs = "0.0.6"
 bevy = { version = "0.20.0", default-features = false, features = [
     "bevy_asset",
     "bevy_camera",
