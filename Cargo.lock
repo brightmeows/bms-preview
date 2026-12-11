@@ -1777,7 +1777,7 @@ dependencies = [
  "regex",
  "rustc-hash 2.1.3",
  "shlex",
- "syn 3.0.9",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1874,19 +1874,16 @@ dependencies = [
 
 [[package]]
 name = "bmsrs"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "828bdb3261791a2b0dcd58b79047dd7afbbcf99904ad83612489d5aafb12480e"
+checksum = "a252a1cef7639d018dfcf77d569da053f3132c3ba66b0fbb7fc17bc16f6bd30a"
 dependencies = [
- "bmsrs-bms-analysis",
  "bmsrs-bms-model",
  "bmsrs-bms-parser",
  "bmsrs-bms-processor",
  "bmsrs-bms-syntax",
  "bmsrs-bms-values",
- "bmsrs-bms-writer",
- "bmsrs-bmson-model",
- "bmsrs-bmson-processor",
+ "bmsrs-bmson",
  "bmsrs-chart",
  "bmsrs-pipeline",
  "bmsrs-player",
@@ -1895,21 +1892,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "bmsrs-bms-analysis"
-version = "0.0.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "81f5be57027230017543a7c464b0cb72385c6f4708a4252c4189c681ba6acc10"
-dependencies = [
- "bmsrs-bms-syntax",
- "bmsrs-bms-values",
- "bmsrs-pipeline",
-]
-
-[[package]]
 name = "bmsrs-bms-model"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "db502118d20e2bae50e45b68d0fbda13e055a8d89141bd289003b384a96d5e3b"
+checksum = "1367249241989d4a2ba41f5909cd9a8329a2ce1e6df0620d45d56d22769ccac3"
 dependencies = [
  "bmsrs-bms-values",
  "bmsrs-pipeline",
@@ -1918,9 +1904,9 @@ dependencies = [
 
 [[package]]
 name = "bmsrs-bms-parser"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "db34658be118caaf89ab8859b1b84d1648870c1d337436a2b752cee24621ed28"
+checksum = "15caaf018869357b6cc89a08158f8eb4f6bde9f8169d17aa2dbc20092234722e"
 dependencies = [
  "bmsrs-bms-model",
  "bmsrs-bms-syntax",
@@ -1931,9 +1917,9 @@ dependencies = [
 
 [[package]]
 name = "bmsrs-bms-processor"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8abc6cb2670bee8ce5ea0f9db343f21d9c0b543d43604c9a3934ca98a39d2227"
+checksum = "f8ce7874da03e289e99fab558172af3fa0dba6264b5fcbf3970ef2a25f496775"
 dependencies = [
  "bmsrs-bms-model",
  "bmsrs-bms-values",
@@ -1944,9 +1930,9 @@ dependencies = [
 
 [[package]]
 name = "bmsrs-bms-syntax"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "11400605dd862589e5da582b447e43d7c17ab3f562ce34db29bc2eaab6690d87"
+checksum = "02277b083c0bd9c0188da0983aa14332c289782a03f0ae763b7afd6ff576b359"
 dependencies = [
  "bmsrs-pipeline",
  "bmsrs-source",
@@ -1956,9 +1942,9 @@ dependencies = [
 
 [[package]]
 name = "bmsrs-bms-values"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d78de36b692ffce645ff10a9f8ad9ff90f57675f0c0251108b15816460739aaa"
+checksum = "0af44673c6a61667b15dff4aa161e304507f303e068d573aa0b4b62bc38b27e0"
 dependencies = [
  "bmsrs-bms-values-derive",
  "bmsrs-pipeline",
@@ -1968,9 +1954,9 @@ dependencies = [
 
 [[package]]
 name = "bmsrs-bms-values-derive"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "055a042cae8cd24c18b407199973bcff662f7c6e3fcab1ba22e606aa22dc9e8d"
+checksum = "45157681a9a0a8934de5a4fc0407e15e9ec8b6b734cfe9cb6827151cb8011aab"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1978,22 +1964,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "bmsrs-bms-writer"
-version = "0.0.5"
+name = "bmsrs-bmson"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f0eed179ddb27e2cb4ec688b9d25c6f7da3acf8a39071691f8f232966a740978"
+checksum = "50aec0f728ba7e7dbaa7a0a260a7c058eac8d82dde645649db1a28badcea82d1"
 dependencies = [
- "bmsrs-bms-model",
- "bmsrs-bms-values",
-]
-
-[[package]]
-name = "bmsrs-bmson-model"
-version = "0.0.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39a45bad30f01fe22941b1640b3ac0223d13725a217a620f257be0ca1dde84e4"
-dependencies = [
- "derive_more",
+ "bmsrs-chart",
+ "bmsrs-pipeline",
  "serde",
  "serde_json",
  "serde_with",
@@ -2001,43 +1978,31 @@ dependencies = [
 ]
 
 [[package]]
-name = "bmsrs-bmson-processor"
-version = "0.0.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2031b4259c0539ab3e03a5a3579a27981df0ff5ae8db89e2a2d7c784c063c53e"
-dependencies = [
- "bmsrs-bmson-model",
- "bmsrs-chart",
- "bmsrs-pipeline",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "bmsrs-chart"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ef583c44cb2cb9f4bf2fef02bfc3611209602a7435fa22430e54f5054557f34"
+checksum = "a6776a491378768aea1eb15fab62a8f29442d0df792d755190dbd2dfbde5b466"
 
 [[package]]
 name = "bmsrs-pipeline"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c6c18af3402f190b6d63d3d1cd86f421fab3289bf03852c58ff99350263dbca5"
+checksum = "54fdcc6ca8de3205f15d5310d0877c79a052607ff41246c978091ddf6840a6cd"
 
 [[package]]
 name = "bmsrs-player"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88c401a89d48796912ff60b3f8266e919d6cdbb8238494bb014fc7ce784a6e7e"
+checksum = "4c7e59ffb5024be54049014654eddfd3e10884bc6663c276433261f5eb2562c9"
 dependencies = [
  "bmsrs-chart",
 ]
 
 [[package]]
 name = "bmsrs-source"
-version = "0.0.5"
+version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "974fc1b987005856dac489f498731e86637c78390f5d4b6de957206b48872048"
+checksum = "5507e2e83ab1a843be063229b73b946f2588af83e5a1b880e85b37715d02f3f7"
 dependencies = [
  "encoding_rs",
  "thiserror 2.0.21",
@@ -5386,9 +5351,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",

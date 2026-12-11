@@ -330,12 +330,14 @@ fn load_bms(
             BmsParser::parse_document(&document, &mut rng)
         }
     }
-    .map_err(|warning| LoadError::BmsParse(format!("{:?}", warning.kind)))?;
+    .map_err(|warning| {
+        LoadError::BmsParse(format!("{:?}: {}", warning.code(), warning.message()))
+    })?;
 
     let mut warnings: Vec<String> = parsed
         .warnings
         .iter()
-        .map(|warning| format!("解析警告: {:?}", warning.kind))
+        .map(|warning| format!("解析警告: {:?}: {}", warning.code(), warning.message()))
         .collect();
     let bms = parsed.bms;
     // 0.0.1 起处理器不再产出视频资产：#VIDEOFILE/#MOVIE 及参数留在
@@ -528,18 +530,18 @@ fn normalize_separators(path: &Path) -> PathBuf {
 /// `#VIDEOFILE`（循环）优先于 `#MOVIE`（单次）。
 #[must_use]
 fn video_source_from_model(bms: &Bms) -> Option<VideoSource> {
-    let visual = &bms.visual;
-    let (path, loop_playback) = if let Some(file) = &visual.video_file {
+    let visual = bms.visual();
+    let (path, loop_playback) = if let Some(file) = visual.video_file() {
         (PathBuf::from(file), true)
     } else {
-        let movie = visual.movie.as_ref()?;
+        let movie = visual.movie()?;
         (PathBuf::from(movie), false)
     };
     Some(VideoSource {
         path,
         loop_playback,
-        fps: visual.video_fps,
-        delay_frames: visual.video_dly.map(video_delay_frames),
+        fps: visual.video_fps(),
+        delay_frames: visual.video_dly().map(video_delay_frames),
     })
 }
 
