@@ -330,7 +330,9 @@ fn load_bms(
             BmsParser::parse_document(&document, &mut rng)
         }
     }
-    .map_err(|warning| LoadError::BmsParse(format!("{:?}: {}", warning.code(), warning.message())))?;
+    .map_err(|warning| {
+        LoadError::BmsParse(format!("{:?}: {}", warning.code(), warning.message()))
+    })?;
 
     let mut warnings: Vec<String> = parsed
         .warnings
