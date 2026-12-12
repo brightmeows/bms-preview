@@ -51,7 +51,7 @@ bevy = { version = "0.20.0", default-features = false, features = [
     "x11",
 ] }
 clap = { version = "4", features = ["derive"] }
-firewheel = { version = "0.14.0", features = ["scheduled_events"] }
+firewheel = { version = "0.15.0", features = ["scheduled_events"] }
 image = { version = "0.25.2", default-features = false, features = ["bmp", "jpeg", "png"] }
 ndarray = "=0.17.2"
 rfd = "0.18.0"
@@ -59,7 +59,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 symphonium = { version = "0.13.0", features = ["flac", "mp3"] }
 thiserror = "2"
-video-rs = { version = "0.12.0", features = ["ndarray"] }
+video-rs = { version = "0.13.0", features = ["ndarray"] }
 
 [profile.dev]
 opt-level = 1
