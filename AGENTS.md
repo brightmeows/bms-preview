@@ -13,7 +13,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test --quiet
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
 cargo deny check
-pre-commit run --all-files
+prek run --all-files
 ```
 
 ## 依赖
@@ -57,7 +57,7 @@ pre-commit run --all-files
 
 ## Always
 
-- 修改后跑完 `cargo fmt --all --check`、clippy、test、doc、pre-commit。
+- 修改后跑完 `cargo fmt --all --check`、clippy、test、doc、prek。
 - 新增公开项写文档；私有 GUI 代码不强制。
 - 音频时间基准统一走 `audio_clock_corrected`；不要用帧时间推进谱面。
 - BGA/视频/音频路径都走同一套回退：反斜杠、大小写、扩展名。
