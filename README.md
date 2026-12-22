@@ -108,7 +108,7 @@ cargo fmt --all --check
 cargo clippy --all-targets -- -D warnings
 cargo test --quiet
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
-pre-commit run --all-files
+prek run --all-files
 ```
 
 ## 许可
